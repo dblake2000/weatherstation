@@ -13,9 +13,8 @@ class MqttClient:
         self.client.connect(config.MQTT_HOST, config.MQTT_PORT, 60)
 
     def on_connect(self, client, userdata, flags, rc):
-        print(f"MQTT Connected with code {rc}")
-        client.subscribe(self.topic)
-        print(f"MQTT: Subscribed to {self.topic}")
+        client.subscribe("weather/station/data") 
+    print("Subscribed to topic: weather/station/data")
 
     def on_message(self, client, userdata, msg):
         try:

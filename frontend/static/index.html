@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Metro-Metrics Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        .card { @apply bg-white p-6 rounded-xl shadow-md border border-gray-100; }
+        .label { @apply text-gray-500 text-sm font-semibold uppercase; }
+        .value { @apply text-3xl font-bold text-slate-800; }
+    </style>
+</head>
+<body class="bg-slate-50 font-sans">
+
+    <nav class="bg-navy-900 bg-blue-900 text-white p-4 shadow-lg">
+        <div class="container mx-auto flex justify-between items-center">
+            <h1 class="text-2xl font-bold tracking-tight">METRO-METRICS <span class="text-blue-300 text-sm">Live Station</span></h1>
+            <div id="status" class="px-3 py-1 rounded-full text-xs bg-green-500">SYSTEM ONLINE</div>
+        </div>
+    </nav>
+
+    <main class="container mx-auto p-6">
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+            <div class="card">
+                <p class="label">Temperature</p>
+                <p class="value"><span id="temp">--</span>°C</p>
+            </div>
+            <div class="card">
+                <p class="label">Humidity</p>
+                <p class="value"><span id="hum">--</span>%</p>
+            </div>
+            <div class="card">
+                <p class="label">Pressure</p>
+                <p class="value text-xl"><span id="pres">--</span> hPa</p>
+            </div>
+            <div class="card border-l-4 border-green-500">
+                <p class="label">Soil Moisture</p>
+                <p class="value text-green-600"><span id="soil">--</span>%</p>
+            </div>
+        </div>
+
+        <div class="bg-white p-6 rounded-xl shadow-md h-96">
+            <h2 class="text-lg font-bold mb-4">Temperature Trend (Last 10 Readings)</h2>
+            <canvas id="tempChart"></canvas>
+        </div>
+    </main>
+
+    <script>
+        let tempHistory = [];
+        let labels = [];
+
+        const ctx = document.getElementById('tempChart').getContext('2d');
+        const chart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'Temperature °C',
+                    data: tempHistory,
+                    borderColor: '#3b82f6',
+                    tension: 0.3,
+                    fill: true,
+                    backgroundColor: 'rgba(59, 130, 246, 0.1)'
+                }]
+            },
+            options: { maintainAspectRatio: false }
+        });
+
+        async function updateDashboard() {
+            try {
+                const end = Math.floor(Date.now() / 1000);
+                const start = end - 3600; // Last hour
+                
+                const response = await fetch(`/api/climo/get/${start}/${end}`);
+                const result = await response.json();
+
+                if (result.status === "found" && result.data.length > 0) {
+                    const latest = result.data[result.data.length - 1];
+                    
+                    // Update UI Values
+                    document.getElementById('temp').innerText = latest.temperature.toFixed(1);
+                    document.getElementById('hum').innerText = latest.humidity.toFixed(0);
+                    document.getElementById('pres').innerText = latest.pressure.toFixed(0);
+                    document.getElementById('soil').innerText = latest.soilMoisture.toFixed(0);
+
+                    // Update Chart
+                    labels = result.data.slice(-10).map(d => new Date(d.timestamp * 1000).toLocaleTimeString());
+                    tempHistory = result.data.slice(-10).map(d => d.temperature);
+                    
+                    chart.data.labels = labels;
+                    chart.data.datasets[0].data = tempHistory;
+                    chart.update();
+                }
+            } catch (err) {
+                console.error("Fetch error:", err);
+                document.getElementById('status').className = "px-3 py-1 rounded-full text-xs bg-red-500";
+                document.getElementById('status').innerText = "CONNECTION LOST";
+            }
+        }
+
+        setInterval(updateDashboard, 5000);
+        updateDashboard();
+    </script>
+</body>
+</html>

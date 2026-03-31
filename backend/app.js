@@ -36,4 +36,4 @@ app.get('/api/latest', async (req, res) => {
     res.json(data || {});
 });
 
-app.listen(3000, '0.0.0.0', () => console.log('🌍 API running at http://localhost:3000'));
+app.listen(5050, '0.0.0.0', () => console.log('🌍 API running at http://localhost:3000'));
